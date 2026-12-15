@@ -68,12 +68,20 @@ un GGUF Qwen3.5-9B tenant dans 12 Go (testé : Q4_K_M, 6,98 Go).
 
 ## 4. Écrire la clé et démarrer
 
-### 4.1 Depuis la release (sans rien compiler)
+### 4.1 Depuis la release, en une commande
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/Silexperience210/llm-asm-rtx3060/main/iso-3060.sh
 chmod +x iso-3060.sh
+./iso-3060.sh installer
+```
 
+`installer` telecharge les 4 parties, les assemble, verifie le SHA-256, liste les disques USB
+et demande lequel ecrire. Entree vide a la question = arret sans rien ecrire.
+
+Les trois etapes se font aussi une par une :
+
+```sh
 ./iso-3060.sh telecharger            # 4 parties, assemblage, SHA-256 vérifié
 ./iso-3060.sh lister                 # disques USB branchés
 ./iso-3060.sh ecrire /dev/sdX        # écrit l'ISO sur la clé (efface la clé)

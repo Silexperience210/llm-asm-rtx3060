@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # llm.asm — ISO UEFI bare-metal pour RTX 3060 : telecharger, verifier, ecrire sur une cle USB.
 #
+#   ./iso-3060.sh installer [dossier]       tout en un : telecharge, verifie, demande le disque, ecrit
 #   ./iso-3060.sh telecharger [dossier]     telecharge les 4 parties, assemble, verifie le SHA-256
 #   ./iso-3060.sh ecrire /dev/sdX           ecrit llm-asm-3060.iso sur la cle (efface la cle)
 #   ./iso-3060.sh lister                    montre les disques USB branches
@@ -71,6 +72,19 @@ lister() {
     echo "Si le disque porte des données (FSTYPE/LABEL/point de montage), ce n'est pas la bonne clé."
 }
 
+installer() {
+    local dossier="${1:-$HOME/llm-asm-3060}"
+    say "tout en un : telechargement, verification, ecriture"
+    telecharger "$dossier"
+    echo
+    lister
+    echo
+    local cible
+    read -r -p "Disque cible (ex. /dev/sdb) — Entree pour s'arreter : " cible
+    [ -n "$cible" ] || { say "arret : l'ISO reste dans $dossier, relancer « $0 ecrire /dev/sdX » plus tard"; return 0; }
+    ecrire "$cible"
+}
+
 ecrire() {
     local cible="${1:-}"
     [ -n "$cible" ] || die "usage: $0 ecrire /dev/sdX (voir « $0 lister »)"
@@ -119,8 +133,9 @@ ecrire() {
 }
 
 case "${1:-}" in
+    installer)   shift; installer "${1:-}" ;;
     telecharger) shift; telecharger "${1:-}" ;;
     ecrire)      shift; ecrire "${1:-}" ;;
     lister)      lister ;;
-    *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
