@@ -76,16 +76,26 @@ chmod +x iso-3060.sh
 ./iso-3060.sh installer
 ```
 
-`installer` telecharge les 4 parties, les assemble, verifie le SHA-256, liste les disques USB
-et demande lequel ecrire. Entree vide a la question = arret sans rien ecrire.
+`installer` telecharge l'ISO, verifie le SHA-256, liste les disques USB et demande lequel ecrire.
+Entree vide a la question = arret sans rien ecrire.
+
+**Deux sources, dans cet ordre :**
+
+1. le fichier complet sur le site — un seul flux de 7,09 Go, **reprise possible** (Range) :
+   <https://silexperience.org/firmware/iso/llm-asm-3060.iso>
+2. repli : les 4 parties de la release GitHub (un fichier de release est plafonne a 2 Gio)
 
 Les trois etapes se font aussi une par une :
 
 ```sh
-./iso-3060.sh telecharger            # 4 parties, assemblage, SHA-256 vérifié
+./iso-3060.sh telecharger            # ISO complète (ou 4 parties), assemblage, SHA-256 vérifié
 ./iso-3060.sh lister                 # disques USB branchés
 ./iso-3060.sh ecrire /dev/sdX        # écrit l'ISO sur la clé (efface la clé)
 ```
+
+> Pas de webflasher dans le navigateur : **WebUSB refuse les interfaces de classe stockage de
+> masse** (`isProtectedClass`), et WebSerial ne parle qu'à des ports série. C'est bon pour un
+> ESP32 (c'est ce que fait la page /firmware/ du site pour le NerdQAxe++), pas pour une clé USB.
 
 Le script :
 

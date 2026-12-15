@@ -34,10 +34,30 @@ verifier_iso() {
     say "empreinte OK : $SHA256"
 }
 
+ISO_SITE="https://silexperience.org/firmware/iso/llm-asm-3060.iso"
+
 telecharger() {
     local dossier="${1:-$PWD}"
     mkdir -p "$dossier"
     cd "$dossier"
+
+    # 1. le fichier complet depuis le site (un seul flux, reprise possible par Range)
+    if [ ! -f "$ISO" ] || [ "$(stat -c%s "$ISO" 2>/dev/null)" != "$TAILLE" ]; then
+        say "téléchargement du fichier complet (reprise possible) : $ISO_SITE"
+        curl -fL -C - --retry 3 -m 7200 -o "$ISO" "$ISO_SITE" \
+            || say "le téléchargement direct a échoué — repli sur les 4 parties de la release"
+    fi
+    if [ -f "$ISO" ] && [ "$(stat -c%s "$ISO")" = "$TAILLE" ]; then
+        verifier_iso "$ISO"
+        say "prêt : $dossier/$ISO"
+        echo
+        echo "Écrire sur une clé (l'efface entièrement) :"
+        echo "  $0 ecrire /dev/sdX"
+        return 0
+    fi
+
+    # 2. repli : les 4 parties de la release (GitHub plafonne un fichier a 2 Gio)
+    say "repli : 4 parties de la release"
     for p in $PARTIES; do
         local h
         h=$(curl -fsSLI -m 30 "${BASE}/${p}" 2>/dev/null | grep -i '^content-length:' | tail -1 | tr -d '\r' | awk '{print $2}')
