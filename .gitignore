@@ -1,0 +1,7 @@
+# dossier de travail cree par build.sh (depot amont, sources NVIDIA, toolchain)
+work/
+
+# images produites (7 Go piece) : jamais versionnees
+*.iso
+*.img
+*.gguf

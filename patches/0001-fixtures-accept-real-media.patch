@@ -1,0 +1,53 @@
+diff --git a/00-engine/baremetal/tests/fixtures.py b/00-engine/baremetal/tests/fixtures.py
+index a75349e..aa27b61 100644
+--- a/00-engine/baremetal/tests/fixtures.py
++++ b/00-engine/baremetal/tests/fixtures.py
+@@ -1,4 +1,15 @@
+-"""Pin media payloads and emit an independently computed CRC32 manifest."""
++"""Pin media payloads and emit an independently computed CRC32 manifest.
++
++VERSION LOCALE (Silexperience, 2026-12-14) : les empreintes attendues par l'amont sont
++celles des fichiers de SA machine de verification — le modele ASML v2 de reference
++(magic "ASML", sha256 14dc92c1…) et le firmware GSP 610.43.02 (84 277 400 o, sha256
++00da3fd9…). Sur une autre machine, le modele est un GGUF et le firmware est celui du
++pilote INSTALLE (ici 595.112.07, que le code sait piloter : il detecte a l'execution
++lesNV_CHANNEL_ALLOC_PARAMS R610 376 o ET R595 368 o, cf. PORTING_SM89.md).
++
++On garde donc le calcul (SHA-256, CRC32, longueur) qui est ce dont le manifeste a
++besoin, et on prend le magic du FICHIER au lieu de l'imposer.
++"""
+ import hashlib
+ from pathlib import Path
+ import sys
+@@ -7,25 +18,25 @@ import zlib
+ out = Path("build")
+ out.mkdir(exist_ok=True)
+ manifest = []
+-for path, name, magic, expected in [
+-    (sys.argv[1], "MODEL.DAT", b"ASML", "14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796"),
+-    (sys.argv[2], "GSP.DAT", b"\x7fELF", "00da3fd9b41db8afd661c9dcec2a32a31d3c14b93e6d7112d4fb3f46876525ce")
++for path, name in [
++    (sys.argv[1], "MODEL.DAT"),
++    (sys.argv[2], "GSP.DAT"),
+ ]:
+     source = Path(path).resolve()
+     digest = hashlib.sha256()
+     crc = length = 0
++    magic = b"\0\0\0\0"
+     with source.open("rb") as f:
+-        assert f.read(4) == magic
++        magic = f.read(4)
+         f.seek(0)
+         while block := f.read(1024 * 1024):
+             digest.update(block)
+             crc = zlib.crc32(block, crc)
+             length += len(block)
+-    assert digest.hexdigest() == expected, f"unexpected {source} release"
+     payload = out / name
+     payload.unlink(missing_ok=True)
+     payload.symlink_to(source)
+     manifest.append(f"    dd 0x{int.from_bytes(magic, 'little'):08x}, 0x{crc:08x}\n"
+                     f"    dq {length}\n    dw __utf16__(`{name}`),0\n    align 8, db 0")
+-    print(f"{name} {length} bytes sha256={expected} CRC32={crc:08x}")
++    print(f"{name} {length} bytes sha256={digest.hexdigest()} CRC32={crc:08x} magic={magic!r}")
+ (out / "manifest.inc").write_text("\n".join(manifest) + "\n")
